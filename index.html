@@ -172,10 +172,10 @@ function printLaporan(){
   let m=0,k=0;
   data.forEach(function(x){ if(x.jenis==='masuk') m+=x.nominal; else k+=x.nominal; });
   let rows='';
-  data.forEach(function(x){ rows+='<tr><td>'+x.tanggal+'</td><td>'+x.jenis+'</td><td>'+x.ket+'</td><td>'+x.kategori+'</td><td>'+rupiah(x.nominal)+'</td></tr>'; });
+  data.forEach(function(x){ rows+='<tr><td>'+x.tanggal+'</td><td>'+x.jenis+'</td><td>'+x.ket+'</td><td>'+x.dari+'</td><td>'+rupiah(x.nominal)+'</td></tr>'; });
   el('nota').innerHTML='';
   el('notaWrap').style.display='none';
-  el('laporanPrint').innerHTML = '<h2 style="text-align:center">LAPORAN KEUANGAN HALAQOH TAMPAN2</h2><p style="text-align:center">Dicetak: '+new Date().toLocaleString('id-ID')+'</p><p>Total Masuk: '+rupiah(m)+' | Total Keluar: '+rupiah(k)+' | Saldo: '+rupiah(m-k)+'</p><table><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Kategori</th><th>Nominal</th></tr>'+rows+'</table><br><br><p style="text-align:right">Pekanbaru, '+new Date().toLocaleDateString('id-ID')+'<br><br><br></p>';
+  el('laporanPrint').innerHTML = '<h2 style="text-align:center">LAPORAN KEUANGAN HALAQOH TAMPAN2</h2><p style="text-align:center">Dicetak: '+new Date().toLocaleString('id-ID')+'</p><p>Total Masuk: '+rupiah(m)+' | Total Keluar: '+rupiah(k)+' | Saldo: '+rupiah(m-k)+'</p><table><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Dari</th><th>Nominal</th></tr>'+rows+'</table><br><br><p style="text-align:right">Pekanbaru, '+new Date().toLocaleDateString('id-ID')+'<br><br><br></p>';
   setTimeout(function(){ window.print(); }, 150);
 }
 function exportCSV(){
