@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catatan Keuangan Halaqoh Tampan2</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial}
+body{margin:0;background:#f1f5f9;padding:12px;padding-bottom:90px}
+h1{font-size:20px;text-align:center}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.grid b{font-size:16px;display:block}
+.in{color:#16a34a}.out{color:#dc2626}.sal{color:#2563eb}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
+button{padding:11px 12px;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+.btn-add{background:#2563eb;color:#fff;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:8px}
+.del{background:#fee2e2}.edit{background:#fef9c3}.print{background:#dcfce7}
+#laporanPrint{display:none}
+/* ===== NOTA GAYA FOTO ===== */
+#nota{background:#fff;color:#000;width:100%;max-width:420px;margin:0 auto;padding:22px 18px;border-radius:14px;font-size:14px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+#nota h2{text-align:center;font-size:22px;margin:0}
+#nota .sub{text-align:center;font-weight:800}
+#nota .sub2{text-align:center;margin-bottom:6px}
+#nota .garis{border-top:1px dashed #000;margin:10px 0}
+#nota .info{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+#nota .total{text-align:right;font-size:18px;font-weight:800;margin-top:6px}
+#nota .ket{font-size:12px;color:#555;margin-top:6px}
+#nota .ttd{display:flex;justify-content:space-between;margin-top:22px;text-align:center;font-size:13px}
+#nota .ttd div{width:45%}
+#nota .ttd .line{border-bottom:1px solid #000;height:45px;margin-bottom:4px}
+#nota .foot{text-align:center;font-size:13px;margin-top:18px}
+@media print{
+body{background:#fff;padding:0;margin:0}
+#app{display:none!important}
+#notaWrap{display:block!important;position:static!important;background:#fff!important;padding:0!important}
+#notaWrap .btnWrap{display:none!important}
+#nota{box-shadow:none!important;border-radius:0!important;width:58mm!important;font-size:11px!important;padding:0!important;margin:0 auto}
+#nota h2{font-size:16px!important}
+#nota .total{font-size:13px!important}
+#laporanPrint{display:block!important;width:100%;padding:10px;font-size:12px;color:#000}
+#laporanPrint table{width:100%;border-collapse:collapse}
+#laporanPrint th,#laporanPrint td{border:1px solid #000;padding:5px;text-align:left}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>💰 Catatan Keuangan Halaqoh Tampan2</h1>
+<div class="card grid">
+<div>Saldo<b class="sal" id="saldo">Rp 0</b></div>
+<div>Masuk<b class="in" id="masuk">Rp 0</b></div>
+<div>Keluar<b class="out" id="keluar">Rp 0</b></div>
+</div>
+<div class="card">
+<h3 id="judulForm">+ Transaksi Baru</h3>
+<select id="jenis"><option value="masuk">🟢 Pemasukan</option><option value="keluar">🔴 Pengeluaran</option></select>
+<input id="nominal" type="number" placeholder="Nominal Rp - contoh 50000">
+<input id="ket" placeholder="Keterangan - contoh: Keperluan Khidmat">
+<select id="kategori"><option>Makanan</option><option>Minuman</option><option>Gaji</option><option><option>Transport</option><option>Belanja</option><option>Lainnya</option></select>
+<input id="tanggal" type="date">
+<input id="dari" placeholder="Dari / Untuk siapa?">
+<button class="btn-add" onclick="simpan()">SIMPAN TRANSAKSI</button>
+<button onclick="resetForm()" style="width:100%;margin-top:6px;background:#eee">Batal Edit</button>
+</div>
+<div class="card">
+<input id="cari" placeholder="🔍 Cari keterangan..." oninput="tampil()">
+<div class="row">
+<select id="fJenis" onchange="tampil()"><option value="">Semua Jenis</option><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select>
+<input id="fTgl" type="date" onchange="tampil()" style="flex:1">
+</div>
+<div class="row">
+<button onclick="exportCSV()" style="background:#111827;color:#fff;flex:1">⬇ Export CSV</button>
+<button onclick="printLaporan()" style="background:#059669;color:#fff;flex:1">🖨 Print Laporan</button>
+<button onclick="hapusSemua()" style="background:#dc2626;color:#fff;flex:1">🗑 Hapus Semua</button>
+</div>
+<div id="list"></div>
+</div>
+</div>
+
+<!-- NOTA POPUP -->
+<div id="notaWrap" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;align-items:flex-end;justify-content:center;padding:10px">
+<div style="background:#f1f5f9;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:10px">
+<div id="nota"></div>
+<div class="btnWrap" style="display:flex;gap:8px;margin-top:10px">
+<button onclick="doPrintNota()" style="flex:1;background:#1e293b;color:#fff;padding:14px;border-radius:12px">🖨️ Cetak / Save PDF</button>
+<button onclick="tutupNota()" style="flex:1;background:#fff;padding:14px;border-radius:12px">Tutup</button>
+</div>
+</div>
+</div>
+<div id="laporanPrint"></div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('keuangan') || '[]');
+let editId = null;
+function el(id){ return document.getElementById(id); }
+el('tanggal').value = new Date().toISOString().slice(0,10);
+function rupiah(n){ return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+function simpan(){
+  let nominal = Number(el('nominal').value);
+  if(!nominal){ alert('Isi nominal dulu!'); return; }
+  let o = { id: editId || Date.now(), jenis: el('jenis').value, nominal: nominal, ket: el('ket').value || '-', kategori: el('kategori').value, tanggal: el('tanggal').value, dari: el('dari').value || '-' };
+  if(editId){ data = data.map(function(x){ return x.id === editId ? o : x; }); editId = null; el('judulForm').innerText = '+ Transaksi Baru'; }
+  else { data.unshift(o); }
+  localStorage.setItem('keuangan', JSON.stringify(data));
+  resetForm(); tampil();
+}
+function resetForm(){ el('nominal').value=''; el('ket').value=''; el('dari').value=''; }
+function tampil(){
+  let q = el('cari').value.toLowerCase();
+  let fj = el('fJenis').value;
+  let ft = el('fTgl').value;
+  let f = data.filter(function(x){ return (!q || x.ket.toLowerCase().indexOf(q) !== -1) && (!fj || x.jenis===fj) && (!ft || x.tanggal===ft); });
+  let m = 0, k = 0;
+  data.forEach(function(x){ if(x.jenis==='masuk') m+=x.nominal; else k+=x.nominal; });
+  el('saldo').innerText = rupiah(m-k);
+  el('masuk').innerText = rupiah(m);
+  el('keluar').innerText = rupiah(k);
+  let html = '';
+  f.forEach(function(x){
+    html += '<div class="item"><div><b>'+x.ket+'</b><br><small>'+x.tanggal+' • '+x.kategori+' • '+x.dari+'</small><br><b class="'+(x.jenis==='masuk'?'in':'out')+'">'+(x.jenis==='masuk'?'+':'-')+' '+rupiah(x.nominal)+'</b></div><div style="white-space:nowrap"><button class="print" onclick="printNota('+x.id+')">🧾 Nota</button> <button class="edit" onclick="editData('+x.id+')">✏️</button> <button class="del" onclick="hapus('+x.id+')">🗑</button></div></div>';
+  });
+  el('list').innerHTML = html || '<p style="text-align:center">Belum ada data</p>';
+}
+function editData(id){
+  let x = data.find(function(a){ return a.id===id; });
+  editId = id;
+  el('jenis').value = x.jenis; el('nominal').value = x.nominal; el('ket').value = x.ket; el('kategori').value = x.kategori; el('tanggal').value = x.tanggal; el('dari').value = x.dari;
+  el('judulForm').innerText = '✏️ Edit Transaksi';
+  window.scrollTo(0,0);
+}
+function hapus(id){
+  if(confirm('Hapus transaksi ini?')){
+    data = data.filter(function(x){ return x.id!==id; });
+    localStorage.setItem('keuangan', JSON.stringify(data));
+    tampil();
+  }
+}
+function hapusSemua(){
+  if(confirm('Hapus SEMUA data?')){ data=[]; localStorage.removeItem('keuangan'); tampil(); }
+}
+function printNota(id){
+  let x = data.find(function(a){ return a.id===id; });
+  let nota = el('nota');
+  el('laporanPrint').innerHTML = '';
+  nota.innerHTML =
+    '<h2>NOTA ' + (x.jenis==='masuk' ? 'MASUK' : 'KELUAR') + '</h2>' +
+    '<div class="sub">HALAQOH TAMPAN2</div>' +
+    '<div class="sub2">Pekanbaru</div>' +
+    '<div class="garis"></div>' +
+    '<div class="info"><span>No Transaksi</span><span>: TR' + String(x.id).slice(-8) + '</span></div>' +
+    '<div class="info"><span>Tanggal</span><span>: ' + x.tanggal + '</span></div>' +
+    '<div class="info"><span>Dari</span><span>: ' + x.dari + '</span></div>' +
+    '<div class="info"><span>Kategori</span><span>: ' + x.kategori + '</span></div>' +
+    '<div class="garis"></div>' +
+    '<div class="info"><span>Keterangan</span><span style="text-align:right;max-width:55%">' + x.ket + '</span></div>' +
+    '<div class="info"><span>Jenis</span><span>: ' + (x.jenis==='masuk' ? 'Pemasukan' : 'Pengeluaran') + '</span></div>' +
+    '<div class="info"><span>Nominal</span><span>: ' + rupiah(x.nominal) + '</span></div>' +
+    '<div class="garis"></div>' +
+    '<div class="total">TOTAL: ' + rupiah(x.nominal) + '</div>' +
+    '<div class="ket">Transaksi sudah dicatat di keuangan halaqoh tampan2.</div>' +
+    '<div class="ttd"><div>Penerima<div class="line"></div></div><div>Pemberi<div class="line"></div></div></div>' +
+    '<div class="foot">Jazakallah - Amanah</div>';
+  el('notaWrap').style.display = 'flex';
+}
+function tutupNota(){ el('notaWrap').style.display = 'none'; }
+function doPrintNota(){ setTimeout(function(){ window.print(); }, 100); }
+function printLaporan(){
+  if(!data.length){ alert('Belum ada data!'); return; }
+  let m=0,k=0;
+  data.forEach(function(x){ if(x.jenis==='masuk') m+=x.nominal; else k+=x.nominal; });
+  let rows='';
+  data.forEach(function(x){ rows+='<tr><td>'+x.tanggal+'</td><td>'+x.jenis+'</td><td>'+x.ket+'</td><td>'+x.kategori+'</td><td>'+rupiah(x.nominal)+'</td></tr>'; });
+  el('nota').innerHTML='';
+  el('notaWrap').style.display='none';
+  el('laporanPrint').innerHTML = '<h2 style="text-align:center">LAPORAN KEUANGAN HALAQOH TAMPAN2</h2><p style="text-align:center">Dicetak: '+new Date().toLocaleString('id-ID')+'</p><p>Total Masuk: '+rupiah(m)+' | Total Keluar: '+rupiah(k)+' | Saldo: '+rupiah(m-k)+'</p><table><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Kategori</th><th>Nominal</th></tr>'+rows+'</table><br><br><p style="text-align:right">Pekanbaru, '+new Date().toLocaleDateString('id-ID')+'<br><br><br></p>';
+  setTimeout(function(){ window.print(); }, 150);
+}
+function exportCSV(){
+  if(!data.length){ alert('Belum ada data!'); return; }
+  let csv = 'Tanggal,Jenis,Keterangan,Kategori,Dari,Nominal\n';
+  data.forEach(function(x){ csv += '"'+x.tanggal+'","'+x.jenis+'","'+x.ket.replace(/"/g,'')+'","'+x.kategori+'","'+x.dari+'",'+x.nominal+'\n'; });
+  let blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement('a');
+  a.href = url; a.download = 'laporan-keuangan.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 500);
+  alert('CSV berhasil diunduh! Cek folder Download HP kamu.');
+}
+tampil();
+</script>
+</body>
+</html>
